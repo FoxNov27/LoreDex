@@ -1,0 +1,10 @@
+## Interface: 11200
+## Title: LoreDex
+## Notes: Pokedex for Books of Azeroth
+## Author: FoxNov27
+## Version: 1.0
+## SavedVariables: LoreDexDB
+
+Database.lua
+LoreDex.xml
+LoreDex.lua

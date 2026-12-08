@@ -1,0 +1,323 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/ ..\FrameXML\UI.xsd">
+
+    <!-- Template fuer Zeilen (Kategorie-Header mit +/- oder Buch-Eintrag) -->
+    <Button name="LoreDexListButtonTemplate" virtual="true">
+        <Size><AbsDimension x="295" y="16"/></Size>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture name="$parentHighlight" file="Interface\QuestFrame\UI-QuestTitleHighlight" alphaMode="ADD" hidden="true">
+                    <Anchors>
+                        <Anchor point="TOPLEFT"/>
+                        <Anchor point="BOTTOMRIGHT"/>
+                    </Anchors>
+                </Texture>
+            </Layer>
+        </Layers>
+        <NormalTexture name="$parentIcon" file="Interface\Buttons\UI-MinusButton-Up">
+            <Size><AbsDimension x="16" y="16"/></Size>
+            <Anchors>
+                <Anchor point="LEFT"><Offset><AbsDimension x="3" y="0"/></Offset></Anchor>
+            </Anchors>
+        </NormalTexture>
+        <NormalText name="$parentText" inherits="GameFontNormal" justifyH="LEFT">
+            <Size><AbsDimension x="275" y="16"/></Size>
+            <Anchors>
+                <Anchor point="LEFT"><Offset><AbsDimension x="22" y="0"/></Offset></Anchor>
+            </Anchors>
+        </NormalText>
+        <Scripts>
+            <OnClick>
+                LoreDex_OnEntryClick(this)
+            </OnClick>
+            <OnEnter>
+                getglobal(this:GetName().."Highlight"):Show()
+            </OnEnter>
+            <OnLeave>
+                if not this.isSelected then
+                getglobal(this:GetName().."Highlight"):Hide()
+                end
+            </OnLeave>
+        </Scripts>
+    </Button>
+
+    <!-- Hauptfenster (uebernimmt Layout & Texturen direkt vom QuestLogFrame) -->
+    <Frame name="LoreDexFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent">
+        <Size><AbsDimension x="720" y="512"/></Size>
+        <Anchors>
+            <Anchor point="CENTER"/>
+        </Anchors>
+        <HitRectInsets>
+            <AbsInset left="0" right="35" top="0" bottom="45"/>
+        </HitRectInsets>
+
+        <Layers>
+            <!-- Buch-Icon oben links im runden Rahmen -->
+            <Layer level="BACKGROUND">
+                <Texture file="Interface\QuestFrame\UI-QuestLog-BookIcon">
+                    <Size><AbsDimension x="64" y="64"/></Size>
+                    <Anchors>
+                        <Anchor point="TOPLEFT"><Offset><AbsDimension x="6" y="-6"/></Offset></Anchor>
+                    </Anchors>
+                </Texture>
+            </Layer>
+
+            <!-- Texte auf dem Rahmen -->
+            <Layer level="OVERLAY">
+                <FontString name="LoreDexTitleText" inherits="GameFontNormal" text="LoreDex">
+                    <Anchors>
+                        <Anchor point="TOP"><Offset><AbsDimension x="-18" y="-18"/></Offset></Anchor>
+                    </Anchors>
+                </FontString>
+
+                <!-- Zaehler exakt in der Aussparung oben rechts -->
+                <FontString name="LoreDexCounterText" inherits="GameFontHighlightSmall" text="Read: 0/0">
+                    <Anchors>
+                        <Anchor point="TOPRIGHT"><Offset><AbsDimension x="-110" y="-50"/></Offset></Anchor>
+                    </Anchors>
+                </FontString>
+
+                <!-- Seitenanzeige unten in der rechten Button-Leiste -->
+                <FontString name="LoreDexPageText" inherits="GameFontNormalSmall" text="">
+                    <Anchors>
+                        <Anchor point="BOTTOM"><Offset><AbsDimension x="115" y="65"/></Offset></Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+
+        <Frames>
+            <!-- Schliessen-Button oben rechts -->
+            <Button name="LoreDexCloseButton" inherits="UIPanelCloseButton">
+                <Anchors>
+                    <Anchor point="TOPRIGHT"><Offset><AbsDimension x="-85" y="-8"/></Offset></Anchor>
+                </Anchors>
+            </Button>
+
+            <!-- Status-Filter Buttons ueber der linken Liste -->
+            <Button name="LoreDexFilterAll" inherits="UIPanelButtonTemplate" text="All">
+                <Size><AbsDimension x="76" y="20"/></Size>
+                <Anchors>
+                    <Anchor point="BOTTOMLEFT"><Offset><AbsDimension x="265" y="55"/></Offset></Anchor>
+                </Anchors>
+                <Scripts><OnClick>LoreDex_SetFilter("ALL")</OnClick></Scripts>
+            </Button>
+            <Button name="LoreDexFilterFound" inherits="UIPanelButtonTemplate" text="Discovered">
+                <Size><AbsDimension x="121" y="20"/></Size>
+                <Anchors>
+                    <Anchor point="RIGHT" relativeTo="LoreDexFilterAll" relativePoint="LEFT"><Offset><AbsDimension x="-2" y="0"/></Offset></Anchor>
+                </Anchors>
+                <Scripts><OnClick>LoreDex_SetFilter("FOUND")</OnClick></Scripts>
+            </Button>
+            <Button name="LoreDexFilterMissing" inherits="UIPanelButtonTemplate" text="Unknown">
+                <Size><AbsDimension x="121" y="20"/></Size>
+                <Anchors>
+                    <Anchor point="RIGHT" relativeTo="LoreDexFilterFound" relativePoint="LEFT"><Offset><AbsDimension x="-2" y="0"/></Offset></Anchor>
+                </Anchors>
+                <Scripts><OnClick>LoreDex_SetFilter("MISSING")</OnClick></Scripts>
+            </Button>
+
+            <!-- Linkes ScrollFrame -->
+            <ScrollFrame name="LoreDexScrollFrame" inherits="FauxScrollFrameTemplate">
+                <Size><AbsDimension x="298" y="361"/></Size>
+                <Anchors>
+                    <Anchor point="TOPLEFT"><Offset><AbsDimension x="22" y="-74"/></Offset></Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnVerticalScroll>
+                        FauxScrollFrame_OnVerticalScroll(16, LoreDex_UpdateList)
+                    </OnVerticalScroll>
+                </Scripts>
+            </ScrollFrame>
+
+            <!-- 22 Zeilen (16px hoch) fuer Kategorien + Buecher -->
+            <Button name="LoreDexListButton1" inherits="LoreDexListButtonTemplate" id="1">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexScrollFrame"><Offset><AbsDimension x="0" y="0"/></Offset></Anchor></Anchors>
+            </Button>
+            <Button name="LoreDexListButton2" inherits="LoreDexListButtonTemplate" id="2">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton1" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton3" inherits="LoreDexListButtonTemplate" id="3">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton2" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton4" inherits="LoreDexListButtonTemplate" id="4">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton3" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton5" inherits="LoreDexListButtonTemplate" id="5">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton4" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton6" inherits="LoreDexListButtonTemplate" id="6">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton5" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton7" inherits="LoreDexListButtonTemplate" id="7">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton6" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton8" inherits="LoreDexListButtonTemplate" id="8">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton7" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton9" inherits="LoreDexListButtonTemplate" id="9">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton8" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton10" inherits="LoreDexListButtonTemplate" id="10">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton9" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton11" inherits="LoreDexListButtonTemplate" id="11">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton10" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton12" inherits="LoreDexListButtonTemplate" id="12">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton11" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton13" inherits="LoreDexListButtonTemplate" id="13">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton12" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton14" inherits="LoreDexListButtonTemplate" id="14">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton13" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton15" inherits="LoreDexListButtonTemplate" id="15">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton14" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton16" inherits="LoreDexListButtonTemplate" id="16">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton15" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton17" inherits="LoreDexListButtonTemplate" id="17">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton16" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton18" inherits="LoreDexListButtonTemplate" id="18">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton17" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton19" inherits="LoreDexListButtonTemplate" id="19">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton18" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton20" inherits="LoreDexListButtonTemplate" id="20">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton19" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton21" inherits="LoreDexListButtonTemplate" id="21">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton20" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+            <Button name="LoreDexListButton22" inherits="LoreDexListButtonTemplate" id="22">
+                <Anchors><Anchor point="TOPLEFT" relativeTo="LoreDexListButton21" relativePoint="BOTTOMLEFT"/></Anchors>
+            </Button>
+
+            <!-- Rechtes Pergament-ScrollFrame -->
+            <ScrollFrame name="LoreDexTextScrollFrame" inherits="UIPanelScrollFrameTemplate">
+                <Size><AbsDimension x="298" y="381"/></Size>
+                <Anchors>
+                    <Anchor point="TOPLEFT"><Offset><AbsDimension x="350" y="-74"/></Offset></Anchor>
+                </Anchors>
+                <ScrollChild>
+                    <Frame name="LoreDexDetailChild">
+                        <Size><AbsDimension x="290" y="352"/></Size>
+                        <Layers>
+                            <Layer level="ARTWORK">
+                                <FontString name="LoreDexBookTitle" inherits="QuestTitleFont" justifyH="LEFT" text="Choose a Book">
+                                    <Size><AbsDimension x="285" y="0"/></Size>
+                                    <Anchors>
+                                        <Anchor point="TOPLEFT"><Offset><AbsDimension x="4" y="-6"/></Offset></Anchor>
+                                    </Anchors>
+                                </FontString>
+                                <FontString name="LoreDexBookMeta" inherits="QuestFont" justifyH="LEFT" text="">
+                                    <Size><AbsDimension x="285" y="0"/></Size>
+                                    <Anchors>
+                                        <Anchor point="TOPLEFT" relativeTo="LoreDexBookTitle" relativePoint="BOTTOMLEFT"><Offset><AbsDimension x="0" y="-6"/></Offset></Anchor>
+                                    </Anchors>
+                                </FontString>
+                            </Layer>
+                        </Layers>
+                        <Frames>
+                            <SimpleHTML name="LoreDexSimpleHTML">
+                                <Size><AbsDimension x="285" y="270"/></Size>
+                                <Anchors>
+                                    <Anchor point="TOPLEFT" relativeTo="LoreDexBookMeta" relativePoint="BOTTOMLEFT"><Offset><AbsDimension x="0" y="-10"/></Offset></Anchor>
+                                </Anchors>
+                                <FontString inherits="QuestFont"/>
+                                <FontStringHeader1 inherits="QuestTitleFont"/>
+                                <FontStringHeader2 inherits="GameFontNormal"/>
+                                <FontStringHeader3 inherits="QuestFontNormalSmall"/>
+                            </SimpleHTML>
+                        </Frames>
+                    </Frame>
+                </ScrollChild>
+            </ScrollFrame>
+
+            <!-- Untere Leiste exakt in den QuestLog-Button-Slots (y = 54) -->
+            <Button name="LoreDexPrevPageButton" inherits="UIPanelButtonTemplate" text="&lt; Back">
+                <Size><AbsDimension x="65" y="21"/></Size>
+                <Anchors>
+                    <Anchor point="BOTTOMLEFT"><Offset><AbsDimension x="355" y="60"/></Offset></Anchor>
+                </Anchors>
+                <Scripts><OnClick>LoreDex_ChangePage(-1)</OnClick></Scripts>
+            </Button>
+            <Button name="LoreDexNextPageButton" inherits="UIPanelButtonTemplate" text="Next &gt;">
+                <Size><AbsDimension x="65" y="21"/></Size>
+                <Anchors>
+                    <Anchor point="BOTTOMRIGHT"><Offset><AbsDimension x="-125" y="60"/></Offset></Anchor>
+                </Anchors>
+                <Scripts><OnClick>LoreDex_ChangePage(1)</OnClick></Scripts>
+            </Button>
+        </Frames>
+
+        <Scripts>
+            <OnLoad>
+                this:RegisterForDrag("LeftButton")
+                tinsert(UISpecialFrames, "LoreDexFrame")
+            </OnLoad>
+            <OnDragStart>this:StartMoving()</OnDragStart>
+            <OnDragStop>this:StopMovingOrSizing()</OnDragStop>
+            <OnShow>
+                PlaySound("igQuestLogOpen")
+                LoreDex_CloneQuestLogTextures()
+                LoreDex_BuildDisplayList()
+                LoreDex_UpdateList()
+            </OnShow>
+            <OnHide>
+                PlaySound("igQuestLogClose")
+            </OnHide>
+        </Scripts>
+    </Frame>
+
+    <!-- Export-Fenster fuer /ld export -->
+    <Frame name="LoreDexExportFrame" toplevel="true" movable="true" enableMouse="true" hidden="true" parent="UIParent">
+        <Size><AbsDimension x="460" y="320"/></Size>
+        <Anchors><Anchor point="CENTER"/></Anchors>
+        <Backdrop bgFile="Interface\DialogFrame\UI-DialogBox-Background" edgeFile="Interface\DialogFrame\UI-DialogBox-Border" tile="true">
+            <BackgroundInsets><AbsInset left="11" right="12" top="12" bottom="11"/></BackgroundInsets>
+            <TileSize><AbsDimension val="32"/></TileSize>
+            <EdgeSize><AbsDimension val="32"/></EdgeSize>
+        </Backdrop>
+        <Layers>
+            <Layer level="ARTWORK">
+                <FontString name="LoreDexExportTitle" inherits="GameFontNormal" text="LoreDex Export (Neue Custom-Buecher)">
+                    <Anchors><Anchor point="TOP"><Offset><AbsDimension x="0" y="-16"/></Offset></Anchor></Anchors>
+                </FontString>
+                <FontString name="LoreDexExportHint" inherits="GameFontHighlightSmall" text="Strg+A und Strg+C zum Kopieren in Database.lua">
+                    <Anchors><Anchor point="TOP" relativeTo="LoreDexExportTitle" relativePoint="BOTTOM"><Offset><AbsDimension x="0" y="-4"/></Offset></Anchor></Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <Button name="LoreDexExportCloseButton" inherits="UIPanelCloseButton">
+                <Anchors><Anchor point="TOPRIGHT"><Offset><AbsDimension x="-6" y="-6"/></Offset></Anchor></Anchors>
+            </Button>
+            <ScrollFrame name="LoreDexExportScrollFrame" inherits="UIPanelScrollFrameTemplate">
+                <Size><AbsDimension x="405" y="235"/></Size>
+                <Anchors><Anchor point="TOPLEFT"><Offset><AbsDimension x="18" y="-56"/></Offset></Anchor></Anchors>
+                <ScrollChild>
+                    <EditBox name="LoreDexExportEditBox" multiLine="true" letters="32000" autoFocus="false">
+                        <Size><AbsDimension x="395" y="235"/></Size>
+                        <FontString inherits="ChatFontNormal"/>
+                        <Scripts>
+                            <OnEscapePressed>LoreDexExportFrame:Hide()</OnEscapePressed>
+                        </Scripts>
+                    </EditBox>
+                </ScrollChild>
+            </ScrollFrame>
+        </Frames>
+        <Scripts>
+            <OnLoad>
+                this:RegisterForDrag("LeftButton")
+                tinsert(UISpecialFrames, "LoreDexExportFrame")
+            </OnLoad>
+            <OnDragStart>this:StartMoving()</OnDragStart>
+            <OnDragStop>this:StopMovingOrSizing()</OnDragStop>
+        </Scripts>
+    </Frame>
+</Ui>
